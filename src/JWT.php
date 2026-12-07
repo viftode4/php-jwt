@@ -112,6 +112,13 @@ class JWT
         if (\count($tks) !== 3) {
             throw new UnexpectedValueException('Wrong number of segments');
         }
+        foreach ($tks as $segment) {
+            // RFC 7515 section 2: base64url without padding. base64_decode() skips anything else,
+            // which would let one valid token be written as many different strings.
+            if (\preg_match('/[^A-Za-z0-9_-]/', $segment)) {
+                throw new UnexpectedValueException('Invalid characters in token segment');
+            }
+        }
         list($headb64, $bodyb64, $cryptob64) = $tks;
         $headerRaw = static::urlsafeB64Decode($headb64);
         if (null === ($header = static::jsonDecode($headerRaw))) {

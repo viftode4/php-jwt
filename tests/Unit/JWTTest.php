@@ -333,6 +333,22 @@ class JWTTest extends TestCase
         JWT::decode($dummyToken, $this->hmacKey);
     }
 
+    public function testNonBase64UrlCharactersInSegmentAreRejected()
+    {
+        $token = JWT::encode(['sub' => 'a'], $this->hmacKey->getKeyMaterial(), 'HS256');
+        list($h, $p, $s) = explode('.', $token);
+        JWT::decode($token, $this->hmacKey);
+
+        foreach (["$h.$p.!$s", "$h.$p.$s==", "$h.$p.\n$s", "$h.$p. $s", "$h.$p$.$s"] as $variant) {
+            try {
+                JWT::decode($variant, $this->hmacKey);
+                $this->fail('accepted ' . json_encode($variant));
+            } catch (UnexpectedValueException $e) {
+                $this->assertSame('Invalid characters in token segment', $e->getMessage());
+            }
+        }
+    }
+
     public function testInvalidTokenManySegments()
     {
         $dummyToken = 'dGhlIHZhbHVlIGRvZXNuJ3QgbWF0dGVy.' .
